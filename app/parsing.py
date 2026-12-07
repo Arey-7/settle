@@ -25,3 +25,12 @@ def normalize_phone(value: object) -> str:
     if match is None:
         raise ValidationError("phone must look like 07XXXXXXXX, 01XXXXXXXX or 254XXXXXXXXX")
     return "254" + match.group(1)
+
+
+def parse_reference(value: object) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValidationError("reference must be a non-empty string")
+    reference = value.strip()
+    if len(reference) > 64:
+        raise ValidationError("reference must be at most 64 characters")
+    return reference

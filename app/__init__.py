@@ -5,6 +5,7 @@ from flask import Flask
 from sqlalchemy import create_engine
 
 from app.models import Base
+from app.routes import payments
 
 
 def create_app(config: dict[str, Any] | None = None) -> Flask:
@@ -24,5 +25,7 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
     @app.get("/health")
     def health():
         return {"status": "ok"}
+
+    app.register_blueprint(payments)
 
     return app
