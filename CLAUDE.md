@@ -52,8 +52,8 @@ able to explain every line in an interview. So:
 | 2 | Postgres in Docker, `Payment` model, DB test | Done |
 | 3 | Status rules (`app/state.py`) + tests | Done |
 | 4 | `POST /payments`, `GET /payments/<id>`, validation, conftest fixtures | Done |
-| 5 | Idempotency keys (UNIQUE constraint, request hash, 409 on mismatch) | **Next** |
-| 6 | Mock provider + Daraja callback endpoint | |
+| 5 | Idempotency keys (UNIQUE constraint, request hash, 409 on mismatch) | Done |
+| 6 | Mock provider + Daraja callback endpoint | **Next** |
 | 7 | Duplicate callbacks + `payment_events` audit log | |
 | 8 | Concurrency: row locking + threaded tests | |
 | 9 | SMS confirmations matched by receipt / phone+amount | |

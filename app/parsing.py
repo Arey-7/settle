@@ -34,3 +34,12 @@ def parse_reference(value: object) -> str:
     if len(reference) > 64:
         raise ValidationError("reference must be at most 64 characters")
     return reference
+
+
+def parse_idempotency_key(value: object) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValidationError("Idempotency-Key header is required")
+    key = value.strip()
+    if len(key) > 255:
+        raise ValidationError("Idempotency-Key must be at most 255 characters")
+    return key

@@ -15,6 +15,8 @@ def test_create_and_read_payment():
             phone="254700000000",
             reference="EDU-1001",
             amount=40,
+            idempotency_key="key-1",
+            request_hash="0" * 64,
         )
         session.add(payment)
         session.commit()

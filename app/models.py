@@ -29,6 +29,10 @@ class Payment(Base):
     status: Mapped[str] = mapped_column(String, default="pending")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow)
+    # Client-chosen key; UNIQUE so the database itself refuses a second payment per key.
+    idempotency_key: Mapped[str] = mapped_column(String(255), unique=True)
+    # SHA-256 of the validated request, to detect a reused key with a different body.
+    request_hash: Mapped[str] = mapped_column(String(64))
 
     def to_dict(self) -> dict[str, Any]:
         return {

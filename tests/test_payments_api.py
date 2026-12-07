@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
+from werkzeug.test import TestResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -16,13 +17,18 @@ def valid_body(**overrides: Any) -> dict[str, Any]:
     return body
 
 
+def post_payment(client: FlaskClient, body: Any, key: str | None = "key-1") -> TestResponse:
+    headers = {"Idempotency-Key": key} if key is not None else {}
+    return client.post("/payments", json=body, headers=headers)
+
+
 def count_payments(app: Flask) -> int:
     with Session(app.extensions["settle.engine"]) as session:
         return session.scalar(select(func.count()).select_from(Payment)) or 0
 
 
 def test_create_payment_returns_201_and_payment(client: FlaskClient, app: Flask):
-    response = client.post("/payments", json=valid_body())
+    response = post_payment(client, valid_body())
 
     assert response.status_code == 201
     data = response.get_json()
@@ -37,7 +43,7 @@ def test_create_payment_returns_201_and_payment(client: FlaskClient, app: Flask)
 
 @pytest.mark.parametrize("bad_amount", [0, -5, True, 20.5, "20", None])
 def test_create_payment_rejects_bad_amount(client: FlaskClient, app: Flask, bad_amount: object):
-    response = client.post("/payments", json=valid_body(amount=bad_amount))
+    response = post_payment(client, valid_body(amount=bad_amount))
 
     assert response.status_code == 400
     assert "amount" in response.get_json()["error"]
@@ -45,7 +51,7 @@ def test_create_payment_rejects_bad_amount(client: FlaskClient, app: Flask, bad_
 
 
 def test_create_payment_rejects_bad_phone(client: FlaskClient, app: Flask):
-    response = client.post("/payments", json=valid_body(phone="12345"))
+    response = post_payment(client, valid_body(phone="12345"))
 
     assert response.status_code == 400
     assert "phone" in response.get_json()["error"]
@@ -54,7 +60,7 @@ def test_create_payment_rejects_bad_phone(client: FlaskClient, app: Flask):
 
 @pytest.mark.parametrize("bad_reference", [None, "", "   ", 123, "x" * 65])
 def test_create_payment_rejects_bad_reference(client: FlaskClient, bad_reference: object):
-    response = client.post("/payments", json=valid_body(reference=bad_reference))
+    response = post_payment(client, valid_body(reference=bad_reference))
 
     assert response.status_code == 400
     assert "reference" in response.get_json()["error"]
@@ -62,14 +68,17 @@ def test_create_payment_rejects_bad_reference(client: FlaskClient, bad_reference
 
 @pytest.mark.parametrize("raw_body", ["not json", "[1, 2, 3]"])
 def test_create_payment_rejects_non_object_body(client: FlaskClient, raw_body: str):
-    response = client.post("/payments", data=raw_body, content_type="application/json")
+    response = client.post(
+        "/payments", data=raw_body, content_type="application/json",
+        headers={"Idempotency-Key": "key-1"},
+    )
 
     assert response.status_code == 400
     assert "JSON object" in response.get_json()["error"]
 
 
 def test_get_payment_returns_saved_payment(client: FlaskClient):
-    created = client.post("/payments", json=valid_body()).get_json()
+    created = post_payment(client, valid_body()).get_json()
 
     response = client.get(f"/payments/{created['id']}")
 
