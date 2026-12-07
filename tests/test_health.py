@@ -1,10 +1,7 @@
-from app import create_app
+from flask.testing import FlaskClient
 
 
-def test_health_returns_ok():
-    app = create_app()
-    client = app.test_client()
-
+def test_health_returns_ok(client: FlaskClient):
     response = client.get("/health")
 
     assert response.status_code == 200
